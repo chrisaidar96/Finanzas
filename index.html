@@ -5,8 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <link rel="icon" type="image/png" href="icono-finanzas.png" />
-  <link rel="apple-touch-icon" href="icono-finanzas.png" />
+<link rel="icon" type="image/png" href="icono-512.png" />
+<link rel="apple-touch-icon" href="icono-512.png" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
 
@@ -72,12 +72,13 @@
       font-weight: bold;
     }
 
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 15px;
-      margin-bottom: 20px;
-    }
+   .controls-grid {
+     display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+     gap: 12px;
+     margin-bottom: 20px;
+ }
+
 
     .card {
       background: var(--card-bg);
@@ -184,7 +185,66 @@
       margin: 0;
     }
 
-    .empty-state {
+        .badge-pagado {
+      display: inline-block;
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid #10b981;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .badge-pendiente {
+          .badge-cuotas {
+      display: inline-block;
+      background-color: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid #0284c7;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+      display: inline-block;
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid #ef4444;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 12px;
+      }
+      .table-list th,
+      .table-list td {
+        padding: 6px 5px;
+        font-size: 0.76rem;
+      }
+      .btn-del {
+        padding: 4px 6px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin-bottom: 3px;
+      }
+    }
+
       text-align: center;
       color: #64748b;
       padding: 30px;
@@ -239,6 +299,53 @@
       border-radius: 6px;
       padding: 7px 9px;
       font-size: 0.78rem;
+    }
+        .badge-pagado {
+      display: inline-block;
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid #10b981;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .badge-pendiente {
+      display: inline-block;
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid #ef4444;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 12px;
+      }
+      .table-list th,
+      .table-list td {
+        padding: 6px 5px;
+        font-size: 0.76rem;
+      }
+      .btn-del {
+        padding: 4px 6px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin-bottom: 3px;
+      }
     }
   </style>
 </head>
@@ -469,7 +576,43 @@
 
         <div id="pfDiasDetalle" class="dias-grid"></div>
       </div>
-
+      <div id="camposDeben" class="extra-box" style="display: none;">
+        <strong style="display: block; margin-bottom: 8px; font-size: 0.9rem;">Detalle de Me Deben (Por cobrar)</strong>
+        <div class="controls-grid" style="margin-bottom: 0;">
+          <div>
+            <label>Fecha a cobrar</label>
+            <input type="date" id="debFechaPago" />
+          </div>
+          <div>
+            <label>Estado</label>
+            <select id="debEstadoPago">
+              <option value="pendiente">Pendiente</option>
+              <option value="pagado">Pagado / Cobrado</option>
+            </select>
+          </div>
+          <div>
+            <label>Modalidad</label>
+            <select id="debModalidadPago" onchange="toggleCuotasDeben()">
+              <option value="unico">Un solo pago</option>
+              <option value="cuotas">Cuotificado</option>
+            </select>
+          </div>
+          <div id="boxCantCuotasDeben" style="display: none;">
+            <label>Cantidad de cuotas</label>
+            <input type="number" id="debCantCuotas" min="1" value="3" />
+          </div>
+        </div>
+        <div id="boxRangoCuotasDeben" class="controls-grid" style="display: none; margin-bottom: 0;">
+          <div>
+            <label>Cuotas Desde (fecha)</label>
+            <input type="date" id="debCuotaDesde" />
+          </div>
+          <div>
+            <label>Cuotas Hasta (fecha)</label>
+            <input type="date" id="debCuotaHasta" />
+          </div>
+        </div>
+      </div>
       <button onclick="agregarRegistro()" style="margin-top: 10px;">Guardar registro</button>
     </div>
 
@@ -564,15 +707,22 @@ Me debe Juan 35000"></textarea>
       const tipo = document.getElementById('regTipo').value;
       document.getElementById('camposGasto').style.display = tipo === 'gasto' ? 'block' : 'none';
       document.getElementById('camposPlazoFijo').style.display = tipo === 'ahorro' ? 'block' : 'none';
+      document.getElementById('camposDeben').style.display = tipo === 'deben' ? 'block' : 'none';
       if (tipo === 'ahorro') {
         previsualizarPlazoFijo();
       }
     }
 
-    function toggleCuotas() {
-      const esCuotas = document.getElementById('regModalidadPago').value === 'cuotas';
-      document.getElementById('boxCantCuotas').style.display = esCuotas ? 'block' : 'none';
-      document.getElementById('boxRangoCuotas').style.display = esCuotas ? 'block' : 'none';
+    function toggleCuotasDeben() {
+      const esCuotas = document.getElementById('debModalidadPago').value === 'cuotas';
+      document.getElementById('boxCantCuotasDeben').style.display = esCuotas ? 'block' : 'none';
+      document.getElementById('boxRangoCuotasDeben').style.display = esCuotas ? 'block' : 'none';
+    }
+
+      function toggleCuotasDeben() {
+      const esCuotas = document.getElementById('debModalidadPago').value === 'cuotas';
+      document.getElementById('boxCantCuotasDeben').style.display = esCuotas ? 'block' : 'none';
+      document.getElementById('boxRangoCuotasDeben').style.display = esCuotas ? 'grid' : 'none';
     }
 
     function sincronizarHastaPorDias() {
@@ -727,16 +877,16 @@ Me debe Juan 35000"></textarea>
         categoria
       };
 
-        if (tipo === 'gasto') {
-          item.fechaPago = document.getElementById('regFechaPago').value || '';
-          item.estadoPago = document.getElementById('regEstadoPago').value;
-          item.modalidadPago = document.getElementById('regModalidadPago').value;
-          if (item.modalidadPago === 'cuotas') {
-            item.cantCuotas = parseInt(document.getElementById('regCantCuotas').value, 10) || 1;
-            item.cuotaDesde = document.getElementById('regCuotaDesde').value || '';
-            item.cuotaHasta = document.getElementById('regCuotaHasta').value || '';
-          }
+      if (tipo === 'deben') {
+        item.fechaPago = document.getElementById('debFechaPago').value || '';
+        item.estadoPago = document.getElementById('debEstadoPago').value;
+        item.modalidadPago = document.getElementById('debModalidadPago').value;
+        if (item.modalidadPago === 'cuotas') {
+          item.cantCuotas = parseInt(document.getElementById('debCantCuotas').value, 10) || 1;
+          item.cuotaDesde = document.getElementById('debCuotaDesde').value || '';
+          item.cuotaHasta = document.getElementById('debCuotaHasta').value || '';
         }
+      }
 
         if (tipo === 'ahorro') {
           item.tna = parseFloat(document.getElementById('pfTna').value) || 0;
@@ -904,7 +1054,6 @@ Me debe Juan 35000"></textarea>
 
       const delMes = registros.filter(r => (r.mes || '2026-12') === claveMes);
       let tIngresos = 0, tGastos = 0, tGastosPagados = 0, tGastosPendientes = 0, tDeben = 0, tAhorros = 0, tActivos = 0;
-
       delMes.forEach(reg => {
         const val = parseFloat(reg.monto) || 0;
         if (reg.tipo === 'ingreso') tIngresos += val;
@@ -957,14 +1106,24 @@ Me debe Juan 35000"></textarea>
           const val = parseFloat(reg.monto) || 0;
           let detalleHtml = '-';
 
-          if (reg.tipo === 'gasto') {
-            const estadoTxt = reg.estadoPago === 'pagado' ? 'Pagado' : 'Pendiente';
-            const cuotasTxt = reg.modalidadPago === 'cuotas'
-              ? ` · ${reg.cantCuotas || 1} cuotas (${reg.cuotaDesde || '?'} a ${reg.cuotaHasta || '?'})`
-              : ' · Pago único';
-            const fechaTxt = reg.fechaPago ? ` · Vence: ${reg.fechaPago}` : '';
-            detalleHtml = `${estadoTxt}${cuotasTxt}${fechaTxt}`;
+          if (reg.tipo === 'gasto' || reg.tipo === 'deben') {
+            const estadoBadge = reg.estadoPago === 'pagado'
+              ? '<span class="badge-pagado">✔ PAGADO</span>'
+              : '<span class="badge-pendiente">⏳ PENDIENTE</span>';
+
+            let cuotasTxt = '<br><small style="color:#94a3b8;">Pago único</small>';
+            if (reg.modalidadPago === 'cuotas') {
+              const cant = parseInt(reg.cantCuotas, 10) || 1;
+              const valorCuota = val / cant;
+              cuotasTxt = `<br><span class="badge-cuotas">💳 ${cant} cuotas ($${valorCuota.toLocaleString('es-AR', { maximumFractionDigits: 0 })}/c)</span>` +
+                          `<br><small style="color:#cbd5e1;">📅 ${reg.cuotaDesde || '?'} al ${reg.cuotaHasta || '?'}</small>`;
+            }
+
+            const etiquetaFecha = reg.tipo === 'deben' ? 'Cobro: ' : 'Vence: ';
+            const fechaTxt = reg.fechaPago ? `<br><small style="color:#94a3b8;">${etiquetaFecha}${reg.fechaPago}</small>` : '';
+            detalleHtml = estadoBadge + cuotasTxt + fechaTxt;
           }
+
 
           if (reg.tipo === 'ahorro' && (reg.tna || reg.dias || reg.desde || reg.hasta)) {
             const pf = calcularDetallePlazoFijo(val, reg.tna, reg.dias, reg.desde, reg.hasta);
