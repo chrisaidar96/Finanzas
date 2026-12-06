@@ -1,151 +1,1235 @@
-<style>
-  .controls-grid > div, input[type="date"] { min-width: 0; max-width: 100%; }
-  .badge-pagado { display: inline-block; background: rgba(16,185,129,.2); color: #34d399; border: 1px solid #10b981; padding: 2px 7px; border-radius: 6px; font-size: .72rem; font-weight: bold; }
-  .badge-pendiente { display: inline-block; background: rgba(239,68,68,.2); color: #f87171; border: 1px solid #ef4444; padding: 2px 7px; border-radius: 6px; font-size: .72rem; font-weight: bold; }
-  .badge-cuotas { display: inline-block; background: rgba(56,189,248,.18); color: #38bdf8; border: 1px solid #0284c7; padding: 2px 7px; border-radius: 6px; font-size: .72rem; font-weight: bold; margin-top: 4px; }
-  @media (max-width: 640px) {
-    body { padding: 10px; } .card { padding: 12px; }
-    .table-list th, .table-list td { padding: 6px 4px; font-size: .75rem; }
-    .btn-del { padding: 4px 6px; font-size: .7rem; display: inline-block; margin-bottom: 3px; }
-  }
-</style>
-<script>
-  (function() {
-    // 1. Envolver tabla para que no sobresalga en el celular
-    const tbl = document.querySelector('.table-list');
-    if (tbl && !tbl.parentElement.classList.contains('table-responsive')) {
-      const wrap = document.createElement('div');
-      wrap.className = 'table-responsive';
-      wrap.style.cssText = 'width:100%;overflow-x:auto;';
-      tbl.parentNode.insertBefore(wrap, tbl);
-      wrap.appendChild(tbl);
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<link rel="icon" type="image/png" href="icono-512.png" />
+<link rel="apple-touch-icon" href="icono-512.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <title>Control Financiero — Argentina y Pesos ($)</title>
+  <script>
+    const s = document.createElement('script');
+    s.src = ['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js'].join('/');
+    s.onload = () => { if (typeof guardarYRenderizar === 'function') guardarYRenderizar(filtroActual); };
+    document.head.appendChild(s);
+  </script>
+
+
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: rgba(15, 23, 42, 0.85);
+      --text-color: #f8fafc;
+      --accent-color: #3b82f6;
+      --border-color: #334155;
     }
 
-    // 2. Crear bloque de Me Deben (Por cobrar) si no existe
-    const btnG = document.querySelector('button[onclick="agregarRegistro()"]');
-    if (btnG && !document.getElementById('camposDeben')) {
-      const div = document.createElement('div');
-      div.id = 'camposDeben';
-      div.className = 'extra-box';
-      div.style.display = 'none';
-      div.innerHTML = '<strong style="display:block;margin-bottom:8px;font-size:.9rem;">Detalle de Me Deben (Por cobrar)</strong>' +
-        '<div class="controls-grid" style="margin-bottom:0;">' +
-        '<div><label>Fecha a cobrar</label><input type="date" id="debFechaPago" /></div>' +
-        '<div><label>Estado</label><select id="debEstadoPago"><option value="pendiente">Pendiente</option><option value="pagado">Pagado / Cobrado</option></select></div>' +
-        '<div><label>Modalidad</label><select id="debModalidadPago"><option value="unico">Un solo pago</option><option value="cuotas">Cuotificado</option></select></div>' +
-        '<div id="boxCantCuotasDeben" style="display:none;"><label>Cantidad de cuotas</label><input type="number" id="debCantCuotas" min="1" value="3" /></div></div>' +
-        '<div id="boxRangoCuotasDeben" class="controls-grid" style="display:none;margin-bottom:0;">' +
-        '<div><label>Cuotas Desde (fecha)</label><input type="date" id="debCuotaDesde" /></div>' +
-        '<div><label>Cuotas Hasta (fecha)</label><input type="date" id="debCuotaHasta" /></div></div>';
-      btnG.parentNode.insertBefore(div, btnG);
-      document.getElementById('debModalidadPago').onchange = () => {
-        const c = document.getElementById('debModalidadPago').value === 'cuotas';
-        document.getElementById('boxCantCuotasDeben').style.display = c ? 'block' : 'none';
-        document.getElementById('boxRangoCuotasDeben').style.display = c ? 'grid' : 'none';
+    body.light-theme {
+      --bg-color: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-color: #0f172a;
+      --border-color: #cbd5e1;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .badge {
+      background-color: #10b981;
+      color: #000;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+   .controls-grid {
+     display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+     gap: 12px;
+     margin-bottom: 20px;
+ }
+
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+      color: #94a3b8;
+    }
+
+    select,
+    input,
+    button,
+    textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      box-sizing: border-box;
+      margin-bottom: 10px;
+    }
+
+    button {
+      background-color: var(--accent-color);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.2s;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      background-color: #475569;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card h3 {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin: 0 0 5px 0;
+      text-transform: uppercase;
+    }
+
+    .stat-card .amount {
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .stat-card.ingresos .amount {
+      color: #10b981;
+    }
+
+    .stat-card.gastos .amount {
+      color: #ef4444;
+    }
+
+    .stat-card.deben .amount {
+      color: #f59e0b;
+    }
+
+    .stat-card.ahorros .amount {
+      color: #8b5cf6;
+    }
+
+    .table-list {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    .table-list th,
+    .table-list td {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.9rem;
+    }
+
+    .btn-del {
+      background-color: #ef4444;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      width: auto;
+      margin: 0;
+    }
+
+        .badge-pagado {
+      display: inline-block;
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid #10b981;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .badge-pendiente {
+          .badge-cuotas {
+      display: inline-block;
+      background-color: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      border: 1px solid #0284c7;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+      display: inline-block;
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid #ef4444;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 12px;
+      }
+      .table-list th,
+      .table-list td {
+        padding: 6px 5px;
+        font-size: 0.76rem;
+      }
+      .btn-del {
+        padding: 4px 6px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin-bottom: 3px;
+      }
+    }
+
+      text-align: center;
+      color: #64748b;
+      padding: 30px;
+    }
+
+    .extra-box {
+      background-color: rgba(15, 23, 42, 0.45);
+      border: 1px dashed var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pf-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 10px 0;
+      font-size: 0.88rem;
+    }
+
+    .pf-pill {
+      padding: 6px 10px;
+      border-radius: 6px;
+      background-color: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .dias-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .dia-cobrado {
+      background-color: rgba(16, 185, 129, 0.16);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+    }
+
+    .dia-pendiente {
+      background-color: rgba(239, 68, 68, 0.16);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+    }
+        .badge-pagado {
+      display: inline-block;
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid #10b981;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .badge-pendiente {
+      display: inline-block;
+      background-color: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid #ef4444;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+      .card {
+        padding: 12px;
+      }
+      .table-list th,
+      .table-list td {
+        padding: 6px 5px;
+        font-size: 0.76rem;
+      }
+      .btn-del {
+        padding: 4px 6px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin-bottom: 3px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>Finanzas Pro <span class="badge">Premium</span></h1>
+        <small style="color: #94a3b8;">Inversiones · Gastos · Ahorros · Patrimonio</small>
+      </div>
+    </header>
+
+    <div class="controls-grid">
+      <div class="card">
+
+        <label>Tema:</label>
+        <select id="temaSelect" onchange="aplicarApariencia()">
+          <option value="oscuro">Modo oscuro</option>
+          <option value="claro">Modo claro</option>
+        </select>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+          <button class="btn-secondary" onclick="cargarEjemplo()">Cargar ejemplo</button>
+          <button class="btn-secondary" onclick="limpiarMes()">Limpiar mes</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <button class="btn-secondary" style="width: auto;" onclick="cambiarMes(-1)">◀ Anterior</button>
+          <strong id="labelMes">Mes Actual</strong>
+          <button class="btn-secondary" style="width: auto;" onclick="cambiarMes(1)">Siguiente ▶</button>
+        </div>
+        <button style="background-color: #d97706;" onclick="pasarPendientes()">Pasar pendientes al mes siguiente</button>
+
+        <label style="margin-top: 10px;">Sobra:</label>
+        <select id="sobraModo" onchange="guardarYRenderizar(filtroActual)">
+          <option value="todos">Ingresos − Todos gastos − Ahorros</option>
+          <option value="pendientes">Ingresos − Solo por pagar − Ahorros</option>
+          <option value="con-deben">Ingresos + Me deben − Gastos − Ahorros</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <label>Cotización: Moneda base</label>
+        <div style="display: flex; gap: 5px;">
+          <select id="selectMoneda">
+            <option value="ARS">ARS</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+          </select>
+          <select id="selectTipo">
+            <option value="oficial">Oficial</option>
+            <option value="blue">Blue</option>
+            <option value="bolsa">MEP</option>
+          </select>
+        </div>
+        <div id="pantallaCotizacion"
+          style="display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.8rem; margin: 8px 0; color: #10b981; font-weight: bold;">
+          <span>EUR: 1700</span> | <span>USD: 1515</span> | <span>BRL: 265</span>
+        </div>
+        <button class="btn-secondary" onclick="buscarCotizaciones()">Buscar precios del día</button>
+        <button onclick="abrirPanelActivos()" style="margin-top: 5px; font-size: 0.8rem;">+ Monedas / Cripto / Acciones / Trading</button>
+      </div>
+    </div>
+    <!-- Panel Rápido de Activos -->
+    <div id="panelActivos" class="card" style="display: none; margin-bottom: 25px; border-color: #10b981;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0 0 10px 0;">Cargar Moneda / Cripto / Acción / Trading (en $ ARS)</h3>
+        <button class="btn-secondary" onclick="cerrarPanelActivos()" style="width: auto; padding: 4px 10px;">Cerrar</button>
+      </div>
+      <div class="controls-grid" style="margin-bottom: 0;">
+        <div>
+          <label>Tipo de activo</label>
+          <select id="actSubtipo">
+            <option value="Cripto">Cripto (BTC, ETH, USDT...)</option>
+            <option value="Moneda Ext.">Moneda Extranjera (USD, EUR, BRL)</option>
+            <option value="Acción">Acción / CEDEAR</option>
+            <option value="Trading">Trading / Broker</option>
+          </select>
+        </div>
+        <div>
+          <label>Activo / Ticker*</label>
+          <input type="text" id="actNombre" placeholder="Ej: BTC, USDT, AAPL, USD" />
+        </div>
+        <div>
+          <label>Valor total estimado ($ ARS)*</label>
+          <input type="number" id="actMonto" placeholder="0" />
+        </div>
+      </div>
+      <button onclick="agregarActivo()" style="background-color: #10b981; color: #000; margin-top: 5px;">Agregar activo</button>
+    </div>
+
+    <!-- Tarjetas de Resumen -->
+    <div class="stats-grid">
+      <div class="card stat-card ingresos">
+        <h3>Ingresos (ARS)</h3>
+        <div class="amount" id="totalIngresos">$0</div>
+        <small style="color: #94a3b8;" id="subIngresos">Ingresos del mes</small>
+      </div>
+      <div class="card stat-card gastos">
+        <h3>Gastos / Cuotas</h3>
+        <div class="amount" id="totalGastos">$0</div>
+        <small style="color: #94a3b8;" id="subGastos">Pagos: $0 · Por pagar: $0</small>
+      </div>
+      <div class="card stat-card deben">
+        <h3>Me Deben</h3>
+        <div class="amount" id="totalDeben">$0</div>
+        <small style="color: #94a3b8;">A cobrar / recuperar</small>
+      </div>
+      <div class="card stat-card ahorros">
+        <h3>Ahorros / Plazo Fijo</h3>
+        <div class="amount" id="totalAhorros">$0</div>
+        <small style="color: #94a3b8;" id="subAhorros">Sin sobres ni plazos fijos cargados</small>
+      </div>
+      <div class="card stat-card">
+        <h3>Sobra Aprox.</h3>
+        <div class="amount" id="totalSobra" style="color: #3b82f6;">$0</div>
+        <small style="color: #94a3b8;" id="subSobra">Ingresos − Gastos − Ahorros</small>
+      </div>
+      <div class="card stat-card">
+        <h3>Activos / Ext. EN ARS</h3>
+        <div class="amount" id="totalActivos" style="color: #10b981;">$0</div>
+        <small style="color: #94a3b8;">Inversiones y tenencias</small>
+      </div>
+      <div class="card stat-card">
+        <h3>Patrimonio Neto</h3>
+        <div class="amount" id="patrimonioTotal" style="color: #22c55e;">$0</div>
+        <small style="color: #94a3b8;">Resumen total de tu patrimonio</small>
+      </div>
+    </div>
+
+    <!-- Formulario Nuevo Registro -->
+    <div class="card" style="margin-bottom: 25px;">
+      <h3 id="tituloNuevoRegistro" style="margin-top: 0;">Nuevo Registro</h3>
+      <div class="controls-grid" style="margin-bottom: 0;">
+        <div>
+          <label>Bloque</label>
+          <select id="regTipo" onchange="actualizarCamposDinamicos()">
+            <option value="ahorro">Ahorro / Plazo Fijo</option>
+            <option value="gasto">Gasto / Vencimiento</option>
+            <option value="ingreso">Ingreso / Reintegro</option>
+            <option value="deben">Me Deben (Por cobrar)</option>
+            <option value="activo">Moneda / Cripto / Acción / Trading</option>
+          </select>
+        </div>
+        <div>
+          <label>¿De qué es? (Concepto)*</label>
+          <input type="text" id="regConcepto" placeholder="Ej: Alquiler, iPhone, Plazo fijo banco, BTC" />
+        </div>
+        <div>
+          <label>Monto ($ ARS)*</label>
+          <input type="number" id="regMonto" placeholder="0" oninput="previsualizarPlazoFijo()" />
+        </div>
+        <div>
+          <label>Categoría / Destino</label>
+          <input type="text" id="regCategoria" placeholder="Ej: Vivienda, Plazo fijo, Nerea" />
+        </div>
+      </div>
+
+      <div id="camposGasto" class="extra-box" style="display: none;">
+        <strong style="display: block; margin-bottom: 8px; font-size: 0.9rem;">Detalle de Gasto / Cuota</strong>
+        <div class="controls-grid" style="margin-bottom: 0;">
+          <div>
+            <label>Fecha a pagar</label>
+            <input type="date" id="regFechaPago" />
+          </div>
+          <div>
+            <label>Estado de pago</label>
+            <select id="regEstadoPago">
+              <option value="pendiente">Pendiente</option>
+              <option value="pagado">Pagado</option>
+            </select>
+          </div>
+          <div>
+            <label>Modalidad</label>
+            <select id="regModalidadPago" onchange="toggleCuotas()">
+              <option value="unico">Un solo pago</option>
+              <option value="cuotas">Cuotificado</option>
+            </select>
+          </div>
+          <div id="boxCantCuotas" style="display: none;">
+            <label>Cantidad de cuotas</label>
+            <input type="number" id="regCantCuotas" min="1" value="3" />
+          </div>
+        </div>
+        <div id="boxRangoCuotas" class="controls-grid" style="display: none; margin-bottom: 0;">
+          <div>
+            <label>Cuotas Desde (fecha)</label>
+            <input type="date" id="regCuotaDesde" />
+          </div>
+          <div>
+            <label>Cuotas Hasta (fecha)</label>
+            <input type="date" id="regCuotaHasta" />
+          </div>
+        </div>
+      </div>
+
+      <div id="camposPlazoFijo" class="extra-box">
+        <strong style="display: block; margin-bottom: 8px; font-size: 0.9rem;">Simulador y Control de Plazo Fijo</strong>
+        <div class="controls-grid" style="margin-bottom: 0;">
+          <div>
+            <label>TNA (% anual)</label>
+            <input type="number" id="pfTna" step="0.01" placeholder="Ej: 45" oninput="previsualizarPlazoFijo()" />
+          </div>
+          <div>
+            <label>Cantidad de días</label>
+            <input type="number" id="pfDias" min="1" placeholder="Ej: 30" oninput="sincronizarHastaPorDias(); previsualizarPlazoFijo();" />
+          </div>
+          <div>
+            <label>Desde (fecha inicio)</label>
+            <input type="date" id="pfDesde" oninput="previsualizarPlazoFijo()" />
+          </div>
+          <div>
+            <label>Hasta (fecha vencimiento)</label>
+            <input type="date" id="pfHasta" oninput="previsualizarPlazoFijo()" />
+          </div>
+        </div>
+
+        <div class="pf-summary" id="pfResumen">
+          <span class="pf-pill">Interés/día: <strong>$0</strong></span>
+          <span class="pf-pill">Cobrado (0d): <strong>$0</strong></span>
+          <span class="pf-pill">Falta cobrar (0d): <strong>$0</strong></span>
+          <span class="pf-pill">Acumulado total: <strong>$0</strong></span>
+        </div>
+
+        <div id="pfDiasDetalle" class="dias-grid"></div>
+      </div>
+      <div id="camposDeben" class="extra-box" style="display: none;">
+        <strong style="display: block; margin-bottom: 8px; font-size: 0.9rem;">Detalle de Me Deben (Por cobrar)</strong>
+        <div class="controls-grid" style="margin-bottom: 0;">
+          <div>
+            <label>Fecha a cobrar</label>
+            <input type="date" id="debFechaPago" />
+          </div>
+          <div>
+            <label>Estado</label>
+            <select id="debEstadoPago">
+              <option value="pendiente">Pendiente</option>
+              <option value="pagado">Pagado / Cobrado</option>
+            </select>
+          </div>
+          <div>
+            <label>Modalidad</label>
+            <select id="debModalidadPago" onchange="toggleCuotasDeben()">
+              <option value="unico">Un solo pago</option>
+              <option value="cuotas">Cuotificado</option>
+            </select>
+          </div>
+          <div id="boxCantCuotasDeben" style="display: none;">
+            <label>Cantidad de cuotas</label>
+            <input type="number" id="debCantCuotas" min="1" value="3" />
+          </div>
+        </div>
+        <div id="boxRangoCuotasDeben" class="controls-grid" style="display: none; margin-bottom: 0;">
+          <div>
+            <label>Cuotas Desde (fecha)</label>
+            <input type="date" id="debCuotaDesde" />
+          </div>
+          <div>
+            <label>Cuotas Hasta (fecha)</label>
+            <input type="date" id="debCuotaHasta" />
+          </div>
+        </div>
+      </div>
+      <button onclick="agregarRegistro()" style="margin-top: 10px;">Guardar registro</button>
+    </div>
+
+    <!-- Detector Rápido de Montos -->
+    <div class="card" style="margin-bottom: 25px;">
+      <h3>Detector de Deudas / Montos (Online y Offline)</h3>
+      <p style="font-size: 0.85rem; color: #94a3b8;">Pegá o escribí líneas con montos (funciona 100% offline).</p>
+      <textarea id="ocrText" rows="3" placeholder="Ej: Naranja $120.000
+iPhone 247000 4 de 6
+Me debe Juan 35000"></textarea>
+      <button onclick="procesarTextoRapido()">Detectar montos</button>
+    </div>
+
+    <!-- Tabla de Registros -->
+    <div class="card" style="margin-bottom: 25px;">
+      <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+        <button class="btn-secondary" style="width: auto;" onclick="guardarYRenderizar('todos')">Todos</button>
+        <button class="btn-secondary" style="width: auto;" onclick="guardarYRenderizar('gasto')">Gastos</button>
+        <button class="btn-secondary" style="width: auto;" onclick="guardarYRenderizar('ingreso')">Ingresos</button>
+        <button class="btn-secondary" style="width: auto;" onclick="guardarYRenderizar('deben')">Me deben</button>
+        <button class="btn-secondary" style="width: auto;" onclick="guardarYRenderizar('ahorro')">Ahorros / PF</button>
+        <button class="btn-secondary" style="width: auto;" onclick="guardarYRenderizar('activo')">Monedas / Activos</button>
+      </div>
+
+      <table class="table-list">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Concepto</th>
+            <th>Categoría</th>
+            <th>Detalle</th>
+            <th>Monto</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaCuerpo"></tbody>
+      </table>
+    </div>
+
+    <!-- Gráfico de Torta al Final -->
+    <div class="card">
+      <h3>Gastos por Categoría (Offline)</h3>
+      <div id="avisoSinGastos" style="color: #94a3b8; font-size: 0.9rem;">Cargá gastos para ver el desglose.</div>
+      <div style="max-width: 420px; margin: 15px auto 0 auto;">
+        <canvas id="graficoCategorias"></canvas>
+      </div>
+    </div>
+  </div>
+  <script>
+    let registros = JSON.parse(localStorage.getItem('finanzas_data')) || [];
+    let mesOffset = 0;
+    let filtroActual = 'todos';
+    let chartInstancia = null;
+
+    const fechaActual = new Date();
+    const mesBase = fechaActual.getMonth();
+    const anioBase = fechaActual.getFullYear();
+
+    const mesesNombres = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    function obtenerClaveMes() {
+      const base = new Date(anioBase, mesBase + mesOffset, 1);
+      return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function actualizarEtiquetaMes() {
+      const base = new Date(anioBase, mesBase + mesOffset, 1);
+      const texto = `${mesesNombres[base.getMonth()]} ${base.getFullYear()}`;
+      document.getElementById('labelMes').innerText = texto;
+      const titulo = document.getElementById('tituloNuevoRegistro');
+      if (titulo) {
+        titulo.innerText = `Nuevo Registro ( ${texto} )`;
+      }
+    }
+
+    function cambiarMes(delta) {
+      mesOffset += delta;
+      actualizarEtiquetaMes();
+      guardarYRenderizar(filtroActual);
+    }
+
+ function aplicarApariencia() {
+      const tema = document.getElementById('temaSelect').value;
+      document.body.classList.toggle('light-theme', tema === 'claro');
+      document.body.style.backgroundImage = 'none';
+    }
+
+    function actualizarCamposDinamicos() {
+      const tipo = document.getElementById('regTipo').value;
+      document.getElementById('camposGasto').style.display = tipo === 'gasto' ? 'block' : 'none';
+      document.getElementById('camposPlazoFijo').style.display = tipo === 'ahorro' ? 'block' : 'none';
+      document.getElementById('camposDeben').style.display = tipo === 'deben' ? 'block' : 'none';
+      if (tipo === 'ahorro') {
+        previsualizarPlazoFijo();
+      }
+    }
+
+    function toggleCuotasDeben() {
+      const esCuotas = document.getElementById('debModalidadPago').value === 'cuotas';
+      document.getElementById('boxCantCuotasDeben').style.display = esCuotas ? 'block' : 'none';
+      document.getElementById('boxRangoCuotasDeben').style.display = esCuotas ? 'block' : 'none';
+    }
+
+      function toggleCuotasDeben() {
+      const esCuotas = document.getElementById('debModalidadPago').value === 'cuotas';
+      document.getElementById('boxCantCuotasDeben').style.display = esCuotas ? 'block' : 'none';
+      document.getElementById('boxRangoCuotasDeben').style.display = esCuotas ? 'grid' : 'none';
+    }
+
+    function sincronizarHastaPorDias() {
+      const desdeVal = document.getElementById('pfDesde').value;
+      const dias = parseInt(document.getElementById('pfDias').value, 10);
+      if (desdeVal && dias > 0) {
+        const f = new Date(desdeVal + 'T00:00:00');
+        f.setDate(f.getDate() + dias);
+        document.getElementById('pfHasta').value = f.toISOString().split('T')[0];
+      }
+    }
+
+    function calcularDetallePlazoFijo(capital, tna, diasInput, desdeStr, hastaStr) {
+      const monto = parseFloat(capital) || 0;
+      const tasa = parseFloat(tna) || 0;
+      let dias = parseInt(diasInput, 10) || 0;
+
+      if (desdeStr && hastaStr) {
+        const d1 = new Date(desdeStr + 'T00:00:00');
+        const d2 = new Date(hastaStr + 'T00:00:00');
+        const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+        if (diff > 0) dias = diff;
+      }
+
+      if (dias <= 0 && tasa > 0) dias = 30;
+      const interesDiario = monto > 0 && tasa > 0 ? (monto * (tasa / 100)) / 365 : 0;
+
+      const hoy = new Date();
+      hoy.setHours(23, 59, 59, 999);
+      const inicio = desdeStr ? new Date(desdeStr + 'T00:00:00') : new Date();
+
+      let diasCobrados = 0;
+      let acumuladoCobrado = 0;
+      let acumuladoPendiente = 0;
+      const listaDias = [];
+
+      for (let i = 1; i <= dias; i++) {
+        const fechaDia = new Date(inicio);
+        fechaDia.setDate(inicio.getDate() + i);
+        const cobrado = fechaDia <= hoy;
+        const acumuladoHastaHoy = interesDiario * i;
+
+        if (cobrado) {
+          diasCobrados++;
+          acumuladoCobrado += interesDiario;
+        } else {
+          acumuladoPendiente += interesDiario;
+        }
+
+        listaDias.push({
+          dia: i,
+          fecha: fechaDia.toLocaleDateString('es-AR'),
+          cobrado,
+          interesDia: interesDiario,
+          acumulado: acumuladoHastaHoy
+        });
+      }
+
+      const interesTotal = interesDiario * dias;
+      return {
+        dias,
+        interesDiario,
+        interesTotal,
+        totalFinal: monto + interesTotal,
+        diasCobrados,
+        diasPendientes: Math.max(0, dias - diasCobrados),
+        acumuladoCobrado,
+        acumuladoPendiente,
+        listaDias
       };
     }
 
-    // 3. Conectar mostrar/ocultar cajas dinámicas
-    const origDin = window.actualizarCamposDinamicos;
-    window.actualizarCamposDinamicos = function() {
-      if (origDin) origDin();
-      const boxD = document.getElementById('camposDeben');
-      if (boxD) boxD.style.display = document.getElementById('regTipo').value === 'deben' ? 'block' : 'none';
-    };
+    function previsualizarPlazoFijo() {
+      const monto = document.getElementById('regMonto').value;
+      const tna = document.getElementById('pfTna').value;
+      const dias = document.getElementById('pfDias').value;
+      const desde = document.getElementById('pfDesde').value;
+      const hasta = document.getElementById('pfHasta').value;
 
-    // 4. Mejorar guardado y edición completa (sin borrar fila antes de confirmar)
-    let editIdx = null;
-    window.editarRegistro = function(idx) {
-      const r = registros[idx];
-      if (!r) return;
-      editIdx = idx;
-      document.getElementById('regTipo').value = r.tipo;
-      document.getElementById('regConcepto').value = r.concepto || '';
-      document.getElementById('regMonto').value = r.monto || '';
-      const catEl = document.getElementById('regCategoria') || document.getElementById('regCat');
-      if (catEl) catEl.value = r.categoria || '';
-      window.actualizarCamposDinamicos();
+      const calc = calcularDetallePlazoFijo(monto, tna, dias, desde, hasta);
 
-      if (r.tipo === 'gasto') {
-        document.getElementById('regFechaPago').value = r.fechaPago || '';
-        document.getElementById('regEstadoPago').value = r.estadoPago || 'pendiente';
-        document.getElementById('regModalidadPago').value = r.modalidadPago || 'unico';
-        if (typeof toggleCuotas === 'function') toggleCuotas();
-        document.getElementById('regCantCuotas').value = r.cantCuotas || 1;
-        document.getElementById('regCuotaDesde').value = r.cuotaDesde || '';
-        document.getElementById('regCuotaHasta').value = r.cuotaHasta || '';
-      }
-      if (r.tipo === 'deben') {
-        document.getElementById('debFechaPago').value = r.fechaPago || '';
-        document.getElementById('debEstadoPago').value = r.estadoPago || 'pendiente';
-        document.getElementById('debModalidadPago').value = r.modalidadPago || 'unico';
-        document.getElementById('debModalidadPago').onchange();
-        document.getElementById('debCantCuotas').value = r.cantCuotas || 1;
-        document.getElementById('debCuotaDesde').value = r.cuotaDesde || '';
-        document.getElementById('debCuotaHasta').value = r.cuotaHasta || '';
-      }
-      if (r.tipo === 'ahorro') {
-        document.getElementById('pfTna').value = r.tna || '';
-        document.getElementById('pfDias').value = r.dias || '';
-        document.getElementById('pfDesde').value = r.desde || '';
-        document.getElementById('pfHasta').value = r.hasta || '';
-        if (typeof previsualizarPlazoFijo === 'function') previsualizarPlazoFijo();
-      }
-      if (btnG) { btnG.textContent = 'Actualizar registro'; btnG.style.background = '#3b82f6'; }
-      document.getElementById('tituloNuevoRegistro')?.scrollIntoView({ behavior: 'smooth' });
-    };
+      document.getElementById('pfResumen').innerHTML = `
+        <span class="pf-pill">Interés/día: <strong>$${calc.interesDiario.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</strong></span>
+        <span class="pf-pill" style="border-color:#10b981;">Cobrado (${calc.diasCobrados}d): <strong>$${calc.acumuladoCobrado.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</strong></span>
+        <span class="pf-pill" style="border-color:#ef4444;">Falta cobrar (${calc.diasPendientes}d): <strong>$${calc.acumuladoPendiente.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</strong></span>
+        <span class="pf-pill">Acumulado total: <strong>$${calc.totalFinal.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</strong></span>
+      `;
 
-    const origAdd = window.agregarRegistro;
-    window.agregarRegistro = function() {
+      const contDias = document.getElementById('pfDiasDetalle');
+      if (calc.listaDias.length === 0) {
+        contDias.innerHTML = '';
+        return;
+      }
+
+      contDias.innerHTML = calc.listaDias.map(item => `
+        <div class="${item.cobrado ? 'dia-cobrado' : 'dia-pendiente'}">
+          <div><strong>Día ${item.dia}</strong> (${item.fecha})</div>
+          <div>+${item.interesDia.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ARS</div>
+          <div>Acum: $${item.acumulado.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</div>
+          <div>${item.cobrado ? 'Cobrado' : 'Por cobrar'}</div>
+        </div>
+      `).join('');
+    }
+
+    function abrirPanelActivos() {
+      const panel = document.getElementById('panelActivos');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+      if (panel.style.display === 'block') document.getElementById('actNombre').focus();
+    }
+
+    function cerrarPanelActivos() {
+      document.getElementById('panelActivos').style.display = 'none';
+    }
+
+    function agregarActivo() {
+      const subtipo = document.getElementById('actSubtipo').value;
+      const nombre = document.getElementById('actNombre').value.trim();
+      const monto = document.getElementById('actMonto').value;
+      if (!nombre || !monto) {
+        alert('Ingresá el nombre/ticker del activo y el monto en $ ARS.');
+        return;
+      }
+      registros.push({
+        mes: obtenerClaveMes(),
+        tipo: 'activo',
+        concepto: nombre,
+        monto: parseFloat(monto),
+        categoria: subtipo
+      });
+      document.getElementById('actNombre').value = '';
+      document.getElementById('actMonto').value = '';
+      cerrarPanelActivos();
+      guardarYRenderizar(filtroActual);
+    }
+
+    function agregarRegistro() {
+      const concepto = document.getElementById('regConcepto').value.trim();
+      const monto = parseFloat(document.getElementById('regMonto').value);
       const tipo = document.getElementById('regTipo').value;
-      const prevLen = registros.length;
-      origAdd();
-      if (registros.length > prevLen) {
-        const nuevo = registros.pop();
-        if (tipo === 'deben') {
-          nuevo.fechaPago = document.getElementById('debFechaPago').value || '';
-          nuevo.estadoPago = document.getElementById('debEstadoPago').value;
-          nuevo.modalidadPago = document.getElementById('debModalidadPago').value;
-          if (nuevo.modalidadPago === 'cuotas') {
-            nuevo.cantCuotas = parseInt(document.getElementById('debCantCuotas').value, 10) || 1;
-            nuevo.cuotaDesde = document.getElementById('debCuotaDesde').value || '';
-            nuevo.cuotaHasta = document.getElementById('debCuotaHasta').value || '';
-          }
+      const categoria = document.getElementById('regCategoria').value.trim();
+
+      if (!concepto || isNaN(monto) || monto <= 0) {
+        alert('Por favor ingresá un concepto y un monto válido.');
+        return;
+      }
+
+      const item = {
+        mes: obtenerClaveMes(),
+        concepto,
+        monto,
+        tipo,
+        categoria
+      };
+
+      if (tipo === 'deben') {
+        item.fechaPago = document.getElementById('debFechaPago').value || '';
+        item.estadoPago = document.getElementById('debEstadoPago').value;
+        item.modalidadPago = document.getElementById('debModalidadPago').value;
+        if (item.modalidadPago === 'cuotas') {
+          item.cantCuotas = parseInt(document.getElementById('debCantCuotas').value, 10) || 1;
+          item.cuotaDesde = document.getElementById('debCuotaDesde').value || '';
+          item.cuotaHasta = document.getElementById('debCuotaHasta').value || '';
         }
-        if (editIdx !== null) {
-          nuevo.mes = registros[editIdx]?.mes || nuevo.mes;
-          registros[editIdx] = nuevo;
-          editIdx = null;
-          if (btnG) { btnG.textContent = 'Guardar registro'; btnG.style.background = ''; }
-        } else {
-          registros.push(nuevo);
+      }
+
+        if (tipo === 'ahorro') {
+          item.tna = parseFloat(document.getElementById('pfTna').value) || 0;
+          item.dias = parseInt(document.getElementById('pfDias').value, 10) || 0;
+          item.desde = document.getElementById('pfDesde').value || '';
+          item.hasta = document.getElementById('pfHasta').value || '';
         }
+
+        registros.push(item);
+        document.getElementById('regConcepto').value = '';
+        document.getElementById('regMonto').value = '';
+        document.getElementById('regCategoria').value = '';
+        previsualizarPlazoFijo();
         guardarYRenderizar(filtroActual);
       }
-    };
 
-    // 5. Resaltar etiquetas Pagado, Pendiente y Cuotas en la tabla
-    const origRender = window.guardarYRenderizar;
-    window.guardarYRenderizar = function(filtro) {
-      origRender(filtro);
-      const claveMes = obtenerClaveMes();
-      const filas = registros.filter(r => (r.mes || '2026-12') === claveMes && ((filtro || filtroActual) === 'todos' || r.tipo === (filtro || filtroActual)));
-      const trs = document.querySelectorAll('#tablaCuerpo tr');
-      filas.forEach((reg, i) => {
-        if ((reg.tipo === 'gasto' || reg.tipo === 'deben') && trs[i]) {
-          const val = parseFloat(reg.monto) || 0;
-          const badge = reg.estadoPago === 'pagado' ? '<span class="badge-pagado">✔ PAGADO</span>' : '<span class="badge-pendiente">⏳ PENDIENTE</span>';
-          let cuotas = '<br><small style="color:#94a3b8;">Pago único</small>';
-          if (reg.modalidadPago === 'cuotas') {
-            const c = parseInt(reg.cantCuotas, 10) || 1;
-            cuotas = `<br><span class="badge-cuotas">💳 ${c} cuotas ($${(val / c).toLocaleString('es-AR', { maximumFractionDigits: 0 })}/c)</span><br><small style="color:#cbd5e1;">📅 ${reg.cuotaDesde || '?'} al ${reg.cuotaHasta || '?'}</small>`;
-          }
-          const fecha = reg.fechaPago ? `<br><small style="color:#94a3b8;">${reg.tipo === 'deben' ? 'Cobro: ' : 'Vence: '}${reg.fechaPago}</small>` : '';
-          trs[i].children[3].innerHTML = badge + cuotas + fecha;
+    function editarRegistro(indexGlobal) {
+      const reg = registros.at(indexGlobal);
+      if (!reg) return;
+
+      const nuevoConcepto = prompt('Concepto:', reg.concepto);
+      if (nuevoConcepto === null) return;
+
+      const nuevoMonto = prompt('Monto:', reg.monto);
+      if (nuevoMonto === null) return;
+
+      const nuevaCategoria = prompt('Categoría:', reg.categoria || '');
+
+      reg.concepto = nuevoConcepto.trim() || reg.concepto;
+      reg.monto = parseFloat(nuevoMonto) || reg.monto;
+      reg.categoria = nuevaCategoria !== null ? nuevaCategoria.trim() : reg.categoria;
+
+      guardarYRenderizar(filtroActual);
+    }
+
+    function eliminarRegistro(indexGlobal) {
+      if (confirm('¿Eliminar este registro?')) {
+        registros.splice(indexGlobal, 1);
+        guardarYRenderizar(filtroActual);
+      }
+    }
+
+    function cargarEjemplo() {
+      const clave = obtenerClaveMes();
+      registros = new Array(
+        { mes: clave, tipo: 'ingreso', concepto: 'Sueldo', monto: 850000, categoria: 'Trabajo' },
+        { mes: clave, tipo: 'gasto', concepto: 'Alquiler', monto: 250000, categoria: 'Vivienda', estadoPago: 'pagado', modalidadPago: 'unico' },
+        { mes: clave, tipo: 'gasto', concepto: 'iPhone', monto: 247000, categoria: 'Tecnología', estadoPago: 'pendiente', modalidadPago: 'cuotas', cantCuotas: 6, cuotaDesde: '2026-10-01', cuotaHasta: '2027-03-01' },
+        { mes: clave, tipo: 'ahorro', concepto: 'Plazo Fijo Banco', monto: 500000, categoria: 'Plazo fijo', tna: 42, dias: 30, desde: '2026-11-15', hasta: '2026-12-15' },
+        { mes: clave, tipo: 'activo', concepto: 'USDT', monto: 151500, categoria: 'Cripto' }
+      );
+      guardarYRenderizar(filtroActual);
+    }
+
+    function limpiarMes() {
+      if (confirm('¿Seguro que querés borrar todos los registros de este mes?')) {
+        const clave = obtenerClaveMes();
+        registros = registros.filter(r => (r.mes || '2026-12') !== clave);
+        guardarYRenderizar(filtroActual);
+      }
+    }
+
+    function pasarPendientes() {
+      const actual = obtenerClaveMes();
+      const base = new Date(anioBase, mesBase + mesOffset + 1, 1);
+      const siguiente = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`;
+      let movidos = 0;
+
+      registros.forEach(r => {
+        if ((r.mes || '2026-12') === actual && r.tipo === 'gasto' && r.estadoPago === 'pendiente') {
+          r.mes = siguiente;
+          movidos++;
         }
       });
-    };
 
-    guardarYRenderizar(filtroActual);
-  })();
-</script>
+      guardarYRenderizar(filtroActual);
+      alert(movidos > 0 ? `Se pasaron ${movidos} gastos pendientes al mes siguiente.` : 'No había gastos pendientes para pasar.');
+    }
+
+    function procesarTextoRapido() {
+      const txt = document.getElementById('ocrText').value;
+      if (!txt.trim()) return;
+      const clave = obtenerClaveMes();
+      const lineas = txt.split('\n');
+      const regex = new RegExp('(.+?)\\s+\\$?([0-9.,]+)');
+      lineas.forEach(l => {
+        const match = l.match(regex);
+        if (match) {
+          const limpio = parseFloat(match.at(2).replace(/\./g, '').replace(',', '.'));
+          if (!isNaN(limpio)) {
+            const concepto = match.at(1).trim();
+            const esDeben = /me debe/i.test(concepto);
+            registros.push({
+              mes: clave,
+              tipo: esDeben ? 'deben' : 'gasto',
+              concepto,
+              monto: limpio,
+              categoria: 'Rápido',
+              estadoPago: 'pendiente',
+              modalidadPago: 'unico'
+            });
+          }
+        }
+      });
+      document.getElementById('ocrText').value = '';
+      guardarYRenderizar(filtroActual);
+    }
+
+    function renderizarGrafico(gastosMes) {
+      const porCat = {};
+      gastosMes.forEach(g => {
+        const cat = g.categoria || 'Sin categoría';
+        porCat[cat] = (porCat[cat] || 0) + (parseFloat(g.monto) || 0);
+      });
+
+      const labels = Object.keys(porCat);
+      const values = Object.values(porCat);
+      const aviso = document.getElementById('avisoSinGastos');
+      const canvas = document.getElementById('graficoCategorias');
+
+      if (chartInstancia) {
+        chartInstancia.destroy();
+        chartInstancia = null;
+      }
+
+      if (labels.length === 0) {
+        aviso.style.display = 'block';
+        canvas.style.display = 'none';
+        return;
+      }
+
+      if (typeof Chart === 'undefined') {
+        aviso.style.display = 'block';
+        aviso.innerText = 'Cargando gráfico (requiere conexión la primera vez)...';
+        canvas.style.display = 'none';
+        return;
+      }
+      aviso.innerText = 'Cargá gastos para ver el desglose.';
+
+      aviso.style.display = 'none';
+      canvas.style.display = 'block';
+
+      chartInstancia = new Chart(canvas, {
+        type: 'pie',
+        data: {
+          labels,
+          datasets: new Array({
+            data: values,
+            backgroundColor: new Array('#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4')
+          })
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: '#94a3b8' } }
+          }
+        }
+      });
+    }
+
+    function guardarYRenderizar(filtro = 'todos') {
+      filtroActual = filtro;
+      localStorage.setItem('finanzas_data', JSON.stringify(registros));
+      const claveMes = obtenerClaveMes();
+
+      const delMes = registros.filter(r => (r.mes || '2026-12') === claveMes);
+      let tIngresos = 0, tGastos = 0, tGastosPagados = 0, tGastosPendientes = 0, tDeben = 0, tAhorros = 0, tActivos = 0;
+      delMes.forEach(reg => {
+        const val = parseFloat(reg.monto) || 0;
+        if (reg.tipo === 'ingreso') tIngresos += val;
+        if (reg.tipo === 'gasto') {
+          tGastos += val;
+          if (reg.estadoPago === 'pagado') tGastosPagados += val;
+          else tGastosPendientes += val;
+        }
+        if (reg.tipo === 'deben') tDeben += val;
+        if (reg.tipo === 'ahorro') tAhorros += val;
+        if (reg.tipo === 'activo') tActivos += val;
+      });
+
+      const modoSobra = document.getElementById('sobraModo').value;
+      let sobra = tIngresos - tGastos - tAhorros;
+      let textoSobra = 'Ingresos − Gastos − Ahorros';
+      if (modoSobra === 'pendientes') {
+        sobra = tIngresos - tGastosPendientes - tAhorros;
+        textoSobra = 'Ingresos − Solo por pagar − Ahorros';
+      } else if (modoSobra === 'con-deben') {
+        sobra = tIngresos + tDeben - tGastos - tAhorros;
+        textoSobra = 'Ingresos + Me deben − Gastos − Ahorros';
+      }
+
+      document.getElementById('totalIngresos').innerText = '$' + tIngresos.toLocaleString('es-AR');
+      document.getElementById('totalGastos').innerText = '$' + tGastos.toLocaleString('es-AR');
+      document.getElementById('subGastos').innerText = `Pagos: $${tGastosPagados.toLocaleString('es-AR')} · Por pagar: $${tGastosPendientes.toLocaleString('es-AR')}`;
+      document.getElementById('totalDeben').innerText = '$' + tDeben.toLocaleString('es-AR');
+      document.getElementById('totalAhorros').innerText = '$' + tAhorros.toLocaleString('es-AR');
+      document.getElementById('subAhorros').innerText = tAhorros > 0 ? 'Con ahorros / plazos fijos cargados' : 'Sin sobres ni plazos fijos cargados';
+      document.getElementById('totalActivos').innerText = '$' + tActivos.toLocaleString('es-AR');
+
+      const patrimonio = tIngresos + tActivos + tAhorros + tDeben - tGastos;
+      document.getElementById('patrimonioTotal').innerText = '$' + patrimonio.toLocaleString('es-AR');
+
+      document.getElementById('totalSobra').innerText = '$' + sobra.toLocaleString('es-AR');
+      document.getElementById('subSobra').innerText = textoSobra;
+
+      const tbody = document.getElementById('tablaCuerpo');
+      tbody.innerHTML = '';
+
+      const filas = registros
+        .map((reg, idxGlobal) => ({ reg, idxGlobal }))
+        .filter(({ reg }) => (reg.mes || '2026-12') === claveMes && (filtro === 'todos' || reg.tipo === filtro));
+
+      if (filas.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No hay registros cargados para esta vista.</td></tr>`;
+      } else {
+        filas.forEach(({ reg, idxGlobal }) => {
+          const val = parseFloat(reg.monto) || 0;
+          let detalleHtml = '-';
+
+          if (reg.tipo === 'gasto' || reg.tipo === 'deben') {
+            const estadoBadge = reg.estadoPago === 'pagado'
+              ? '<span class="badge-pagado">✔ PAGADO</span>'
+              : '<span class="badge-pendiente">⏳ PENDIENTE</span>';
+
+            let cuotasTxt = '<br><small style="color:#94a3b8;">Pago único</small>';
+            if (reg.modalidadPago === 'cuotas') {
+              const cant = parseInt(reg.cantCuotas, 10) || 1;
+              const valorCuota = val / cant;
+              cuotasTxt = `<br><span class="badge-cuotas">💳 ${cant} cuotas ($${valorCuota.toLocaleString('es-AR', { maximumFractionDigits: 0 })}/c)</span>` +
+                          `<br><small style="color:#cbd5e1;">📅 ${reg.cuotaDesde || '?'} al ${reg.cuotaHasta || '?'}</small>`;
+            }
+
+            const etiquetaFecha = reg.tipo === 'deben' ? 'Cobro: ' : 'Vence: ';
+            const fechaTxt = reg.fechaPago ? `<br><small style="color:#94a3b8;">${etiquetaFecha}${reg.fechaPago}</small>` : '';
+            detalleHtml = estadoBadge + cuotasTxt + fechaTxt;
+          }
+
+
+          if (reg.tipo === 'ahorro' && (reg.tna || reg.dias || reg.desde || reg.hasta)) {
+            const pf = calcularDetallePlazoFijo(val, reg.tna, reg.dias, reg.desde, reg.hasta);
+            detalleHtml = `
+              <div>TNA ${reg.tna || 0}% · ${pf.dias} días · +$${pf.interesDiario.toLocaleString('es-AR', { maximumFractionDigits: 2 })}/día</div>
+              <div>
+                <span style="color:#10b981;">Cobrado: $${pf.acumuladoCobrado.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</span> ·
+                <span style="color:#ef4444;">Pendiente: $${pf.acumuladoPendiente.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</span> ·
+                <strong>Acum: $${pf.totalFinal.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</strong>
+              </div>
+            `;
+          }
+
+          const tr = document.createElement('tr');
+          const tdTipo = document.createElement('td');
+          tdTipo.style.textTransform = 'capitalize';
+          tdTipo.textContent = reg.tipo === 'ahorro' ? 'Ahorro / PF' : reg.tipo;
+
+          const tdConcepto = document.createElement('td');
+          tdConcepto.textContent = reg.concepto;
+
+          const tdCat = document.createElement('td');
+          tdCat.textContent = reg.categoria || '-';
+          const tdMonto = document.createElement('td');
+          tdMonto.textContent = '$' + val.toLocaleString('es-AR') + ' ARS';
+
+          const tdDet = document.createElement('td');
+          tdDet.innerHTML = detalleHtml;
+
+          const tdAccion = document.createElement('td');
+
+          const btnEdit = document.createElement('button');
+          btnEdit.className = 'btn-del';
+          btnEdit.style.background = '#3b82f6';
+          btnEdit.style.marginRight = '5px';
+          btnEdit.textContent = '✏️';
+          btnEdit.onclick = () => editarRegistro(idxGlobal);
+
+          const btnDel = document.createElement('button');
+          btnDel.className = 'btn-del';
+          btnDel.textContent = '🗑️';
+          btnDel.onclick = () => eliminarRegistro(idxGlobal);
+
+          tdAccion.appendChild(btnEdit);
+          tdAccion.appendChild(btnDel);
+
+          tr.append(tdTipo, tdConcepto, tdCat, tdDet, tdMonto, tdAccion);
+          tbody.appendChild(tr);
+        });
+      }
+
+      renderizarGrafico(delMes.filter(r => r.tipo === 'gasto'));
+    }
+
+    async function buscarCotizaciones() {
+      const contenedor = document.getElementById('pantallaCotizacion');
+      contenedor.innerText = 'Consultando cotizaciones en vivo...';
+      try {
+        const host = ['https:/', 'dolarapi.com', 'v1'].join('/');
+        const resUsd = await fetch(host + '/dolares');
+        const dataUsd = await resUsd.json();
+
+        const resEur = await fetch(host + '/cotizaciones/eur');
+        const dataEur = await resEur.json();
+
+        const cotiz = {
+          blue: dataUsd.find(d => d.casa === 'blue')?.venta || 0,
+          oficial: dataUsd.find(d => d.casa === 'oficial')?.venta || 0,
+          mep: dataUsd.find(d => d.casa === 'bolsa')?.venta || 0,
+          eur: dataEur.venta || 0,
+          fecha: new Date().toLocaleDateString('es-AR')
+        };
+
+        localStorage.setItem('ultimas_cotizaciones', JSON.stringify(cotiz));
+
+        contenedor.innerHTML =
+          '<span>USD Blue: $' + cotiz.blue +
+          '</span> | <span>USD Of.: $' + cotiz.oficial +
+          '</span> | <span>MEP: $' + cotiz.mep +
+          '</span> | <span>EUR: $' + cotiz.eur +
+          '</span>';
+      } catch (err) {
+        const guardadas = JSON.parse(localStorage.getItem('ultimas_cotizaciones'));
+        if (guardadas) {
+          contenedor.innerHTML =
+            '<span>USD Blue: $' + guardadas.blue +
+            '</span> | <span>USD Of.: $' + guardadas.oficial +
+            '</span> | <span>MEP: $' + guardadas.mep +
+            '</span> | <span>EUR: $' + guardadas.eur +
+            '</span> <small style="color:#f59e0b;">(Offline · ' + guardadas.fecha + ')</small>';
+        } else {
+          contenedor.innerText = 'Sin conexión (usando valores base: Blue $1660 · Of. $1645 · MEP $1659)';
+        }
+      }
+    }
+
+    actualizarEtiquetaMes();
+    actualizarCamposDinamicos();
+    guardarYRenderizar();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    
+  </script>
+</body>
+</html>
