@@ -1,23 +1,23 @@
 {
-  "id": "./",
+  "id": "https://github.io",
   "name": "Finanzas Pro",
   "short_name": "Finanzas",
   "description": "Control financiero personal, inversiones, ahorros y patrimonio",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "https://github.io",
+  "scope": "https://github.io",
   "display": "standalone",
   "background_color": "#07111f",
   "theme_color": "#07111f",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./icono-192.png",
+      "src": "https://github.io",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icono-512.png",
+      "src": "https://github.io",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
